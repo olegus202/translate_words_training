@@ -290,12 +290,39 @@ function norm(s){
     .replace(/\s+/g," ")
     .trim();
 }
-function variantsOf(ru){
-  return ru.split("|").map(x=>norm(x)).filter(Boolean);
+/* --- карта вариантов: одинаковые английские слова объединяют свои переводы,
+   а одинаковые русские переводы объединяют свои английские слова --- */
+const EN_TO_RU={}, RU_TO_EN={};
+function enSplits(en){
+  const n=norm(en);
+  const parts=n.split("/").map(norm).filter(Boolean);
+  return [n].concat(parts.filter(p=>p!==n));
 }
-function isCorrect(input, ru){
+allSections.forEach(a=>a.sec[1].forEach(w=>{
+  const enKey=norm(w[0]);
+  const ruVars=w[1].split("|").map(norm).filter(Boolean);
+  if(!EN_TO_RU[enKey]) EN_TO_RU[enKey]=[];
+  ruVars.forEach(v=>{ if(EN_TO_RU[enKey].indexOf(v)<0) EN_TO_RU[enKey].push(v); });
+  ruVars.forEach(v=>{
+    if(!RU_TO_EN[v]) RU_TO_EN[v]=[];
+    if(RU_TO_EN[v].indexOf(enKey)<0) RU_TO_EN[v].push(enKey);
+  });
+}));
+const loose=s=>s.replace(/[^a-z\u0430-\u044f0-9]/g,"");
+function isCorrect(input, item, ru2en){
   const a=norm(input); if(!a) return false;
-  return variantsOf(ru).some(v=>v===a);
+  let set;
+  if(ru2en){
+    set=new Set();
+    item.ru.split("|").map(norm).filter(Boolean).forEach(v=>{
+      (RU_TO_EN[v]||[]).forEach(enKey=>enSplits(enKey).forEach(e=>set.add(e)));
+    });
+  } else {
+    set=new Set(EN_TO_RU[norm(item.en)]||[]);
+  }
+  const la=loose(a);
+  for(const v of set){ if(v===a || loose(v)===la) return true; }
+  return false;
 }
 
 /* --- Экран 4: тест --- */
@@ -340,7 +367,7 @@ function checkAnswer(){
   const item=state.queue[state.qi];
   const ru2en = item.dir==="ru2en";
   const given=$("answerInput").value.trim();
-  const correct = ru2en ? norm(given)===norm(item.en) : isCorrect(given, item.ru);
+  const correct = isCorrect(given, item, ru2en);
   const inp=$("answerInput");
   if(correct){
     state.correct++; state.streak++; state.bestStreak=Math.max(state.bestStreak,state.streak);
