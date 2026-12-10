@@ -110,9 +110,6 @@ td.your-ans{color:var(--dim);}
     <h2>Выберите модуль</h2>
     <div class="modules" id="moduleGrid"></div>
     <div class="row-btns"><button class="btn primary" id="btnAllModules" style="width:100%">Все модули сразу</button></div>
-    <div style="margin-top:12px; text-align:center">
-      <button class="btn ghost" style="width:100%" onclick="location.href='https://olegus202.github.io/irregular_verbs_training/'">Тренировка неправильных глаголов &nearr;</button>
-    </div>
   </div>
 
   <!-- ЭКРАН 2: ВЫБОР РАЗДЕЛОВ -->
@@ -330,6 +327,7 @@ function nextQ(){
   $("feedback").textContent=""; $("feedback").className="feedback";
   $("btnCheck").disabled=false; $("btnSkip").style.display="";
   $("btnCheck").textContent="Проверить";
+  $("btnCheck").onclick=checkAnswer;
   $("qCounter").textContent="Вопрос "+(state.qi+1)+" из "+state.queue.length;
   updateStreak(); updateProgress();
   inp.focus();
@@ -337,6 +335,7 @@ function nextQ(){
 function updateStreak(){
   $("qStreak").innerHTML = state.streak>1 ? '<span class="streak">серия: '+state.streak+'</span>' : "";
 }
+function toNext(){ if(state.qi>=state.queue.length) showResults(); else nextQ(); }
 function checkAnswer(){
   const item=state.queue[state.qi];
   const ru2en = item.dir==="ru2en";
@@ -355,8 +354,10 @@ function checkAnswer(){
     $("feedback").className="feedback bad";
     $("feedback").innerHTML='Не то. Правильно: <div class="fb-correct">'+(ru2en?item.en:item.ru.split("|").join(" / "))+'</div>';
   }
-  $("btnCheck").disabled=true; $("btnSkip").style.display="none";
+  $("btnSkip").style.display="none";
   $("btnCheck").textContent="Далее \u2192";
+  $("btnCheck").disabled=false; $("btnCheck").onclick=toNext;
+  inp.disabled=true;
   state.qi++;
   updateProgress();
 }
@@ -364,7 +365,7 @@ $("btnCheck").onclick=checkAnswer;
 $("answerInput").addEventListener("keydown",e=>{
   if(e.key==="Enter"){
     e.preventDefault();
-    if($("btnCheck").disabled){ if(state.qi>=state.queue.length) showResults(); else nextQ(); }
+    if($("btnCheck").textContent.indexOf("Далее")===0) toNext();
     else checkAnswer();
   }
 });
